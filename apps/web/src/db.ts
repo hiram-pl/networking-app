@@ -47,6 +47,9 @@ export const TranscriptId = id("Transcript");
 export const InsightId = id("Insight");
 export const AiSettingsId = id("AiSettings");
 export const EmbeddingId = id("Embedding");
+export const IntroId = id("Intro");
+export const TripId = id("Trip");
+export const TripInviteId = id("TripInvite");
 
 /** 1 = acquaintance … 5 = inner circle. */
 export const Closeness = between(1, 5)(Int);
@@ -60,6 +63,8 @@ export const VectorText = maxLength(100_000)(NonEmptyTrimmedString);
 export const Purpose = union("ask", "give", "catchUp", "meeting");
 export const ProfileChangeKind = union("jobChange", "titleChange", "cityChange");
 export const OutreachPerWeek = between(0, 50)(Int);
+export const IntroStatus = union("asking", "introduced", "dismissed");
+export const InviteStatus = union("invited", "yes", "no");
 export const DreamStatus = union("researching", "seekingIntro", "introRequested", "connected", "parked");
 
 export const Schema = {
@@ -190,6 +195,31 @@ export const Schema = {
     quote: nullOr(NonEmptyTrimmedString1000),
     transcriptId: nullOr(TranscriptId),
   },
+  /** An introduction between two contacts (double opt-in), or a dismissed suggestion. */
+  intro: {
+    id: IntroId,
+    neederId: ContactId,
+    helperId: ContactId,
+    need: NonEmptyTrimmedString1000,
+    topic: nullOr(NonEmptyTrimmedString1000),
+    status: IntroStatus,
+    neederAgreed: nullOr(SqliteBoolean),
+    helperAgreed: nullOr(SqliteBoolean),
+  },
+  /** A trip: city mode finds who to see there. */
+  trip: {
+    id: TripId,
+    city: NonEmptyTrimmedString100,
+    startsOn: DateIso,
+    endsOn: DateIso,
+    notes: nullOr(NonEmptyTrimmedString1000),
+  },
+  tripInvite: {
+    id: TripInviteId,
+    tripId: TripId,
+    contactId: ContactId,
+    status: InviteStatus,
+  },
   /** Local-only AI settings, including your Claude API key: never synced, never in the repo. */
   _aiSettings: {
     id: AiSettingsId,
@@ -266,6 +296,7 @@ export const createApp = (auth: EvoluAppAuth): Promise<App> =>
         create("meetingContactId").on("meeting").column("contactId"),
         create("transcriptContactId").on("transcript").column("contactId"),
         create("insightContactId").on("insight").column("contactId"),
+        create("tripInviteTripId").on("tripInvite").column("tripId"),
       ],
     }),
   );
@@ -441,3 +472,49 @@ export const transcriptTextQuery = (transcriptId: typeof TranscriptId.Output) =>
       .where("text", "is not", null)
       .$narrowType<{ text: KyselyNotNull }>(),
   );
+
+export const introsQuery = createQuery((db) =>
+  db
+    .selectFrom("intro")
+    .selectAll()
+    .where("isDeleted", "is not", sqliteTrue)
+    .where("neederId", "is not", null)
+    .where("helperId", "is not", null)
+    .where("status", "is not", null)
+    .$narrowType<{ neederId: KyselyNotNull; helperId: KyselyNotNull; status: KyselyNotNull }>()
+    .orderBy("createdAt", "desc"),
+);
+export type IntroRow = typeof introsQuery.Row;
+
+export const tripsQuery = createQuery((db) =>
+  db
+    .selectFrom("trip")
+    .selectAll()
+    .where("isDeleted", "is not", sqliteTrue)
+    .where("city", "is not", null)
+    .where("startsOn", "is not", null)
+    .where("endsOn", "is not", null)
+    .$narrowType<{ city: KyselyNotNull; startsOn: KyselyNotNull; endsOn: KyselyNotNull }>()
+    .orderBy("startsOn"),
+);
+export type TripRow = typeof tripsQuery.Row;
+
+export const tripInvitesQuery = createQuery((db) =>
+  db
+    .selectFrom("tripInvite")
+    .selectAll()
+    .where("isDeleted", "is not", sqliteTrue)
+    .where("tripId", "is not", null)
+    .where("contactId", "is not", null)
+    .$narrowType<{ tripId: KyselyNotNull; contactId: KyselyNotNull }>(),
+);
+export type TripInviteRow = typeof tripInvitesQuery.Row;
+
+/** Synced tables included in encrypted backups. Local-only tables (API key, embeddings) never are. */
+export const BACKUP_TABLES = (Object.keys(Schema) as Array<keyof AppSchema>).filter(
+  (t): t is Exclude<keyof AppSchema, `_${string}`> => !String(t).startsWith("_"),
+);
+
+/** All live rows of a table, for backup. */
+export const backupQuery = (table: (typeof BACKUP_TABLES)[number]) =>
+  createQuery((db) => db.selectFrom(table as "contact").selectAll().where("isDeleted", "is not", sqliteTrue));

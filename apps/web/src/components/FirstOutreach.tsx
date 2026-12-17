@@ -4,6 +4,7 @@ import {
   askWarningMessage,
   checkBeforeAsk,
   firstMessageDraft,
+  greetByFirstName,
   matchOffersToNeeds,
   type InteractionPurpose,
 } from "@networking-app/core";
@@ -92,7 +93,7 @@ export const FirstOutreach: FC<{ contact: ContactRow }> = ({ contact: c }) => {
           ? await ai.claude.json(prepared.system, prepared.user, MessageDraft, { effort: "low" })
           : await ai.ollama.chatJson(prepared.system, prepared.user, MessageDraft);
       setSubject(restore(out.subject, prepared.pseudonyms));
-      setBody(restore(out.body, prepared.pseudonyms));
+      setBody(greetByFirstName(restore(out.body, prepared.pseudonyms), c.name));
     } catch (e) {
       setError(describeClaudeError(e));
     } finally {

@@ -98,3 +98,12 @@ export const firstMessageDraft = (i: FirstMessageInput): { subject: string; body
   const subject = i.introducedBy ? `Intro via ${i.introducedBy.trim()}` : i.give ? "Something that might help" : "Quick hello";
   return { subject, body: lines.join("\n") };
 };
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** "Hi Noor Haddad," → "Hi Noor,": AI drafts only see a placeholder for the full name. */
+export const greetByFirstName = (text: string, fullName: string): string => {
+  const first = fullName.trim().split(/\s+/)[0];
+  if (!first || first === fullName.trim()) return text;
+  return text.replace(new RegExp(`^(\\s*(?:hi|hello|hey|dear|good (?:morning|afternoon|evening))\\s+)${escapeRe(fullName.trim())}\\b`, "i"), `$1${first}`);
+};

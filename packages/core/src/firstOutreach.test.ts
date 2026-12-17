@@ -1,7 +1,7 @@
 // Fictional people only.
 import { describe, expect, test } from "vitest";
 import type { CadenceContact } from "./cadence.ts";
-import { firstMessageDraft, firstOutreachQueue, startOfWeek } from "./firstOutreach.ts";
+import { firstMessageDraft, firstOutreachQueue, greetByFirstName, startOfWeek } from "./firstOutreach.ts";
 import { buildReminders } from "./reminders.ts";
 import { addDays } from "./time.ts";
 
@@ -97,4 +97,11 @@ describe("first message draft", () => {
     expect(d.body).toContain("I'd love to connect about grid storage startups.");
     expect(d.body).toContain("20-minute call");
   });
+});
+
+
+test("greetByFirstName shortens only the greeting", () => {
+  expect(greetByFirstName("Hi Noor Haddad,\n\nNoor Haddad's work…", "Noor Haddad")).toBe("Hi Noor,\n\nNoor Haddad's work…");
+  expect(greetByFirstName("Dear noor haddad,", "Noor Haddad")).toBe("Dear Noor,");
+  expect(greetByFirstName("Hi Noor,", "Noor")).toBe("Hi Noor,");
 });

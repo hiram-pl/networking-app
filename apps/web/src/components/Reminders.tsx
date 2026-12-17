@@ -17,6 +17,7 @@ import { formatDays, toOutreach } from "../model.ts";
 import { useNav } from "../nav.tsx";
 import { ProfileEventCard } from "./ContactDetail.tsx";
 import { EnableNotifications } from "./Notifier.tsx";
+import { TripsCard } from "./Trips.tsx";
 import { Button, Card, Muted } from "./ui.tsx";
 
 const KIND_LABEL: Record<Reminder["kind"], string> = {
@@ -66,6 +67,8 @@ export const Reminders: FC = () => {
           {rate.replied} replied of {rate.counted} · {rate.pending} pending · {RATE_NOTE[rate.status]}
         </p>
       </Card>
+
+      <TripsCard />
 
       {openEvents.map((e) => {
         const c = contactsById.get(e.contactId);

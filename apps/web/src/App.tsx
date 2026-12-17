@@ -14,6 +14,7 @@ import { Account } from "./components/Account.tsx";
 import { ContactDetail } from "./components/ContactDetail.tsx";
 import { Contacts } from "./components/Contacts.tsx";
 import { Ask } from "./components/Ask.tsx";
+import { TripView } from "./components/Trips.tsx";
 import { DossierView } from "./components/Dossier.tsx";
 import { Dream } from "./components/Dream.tsx";
 import { Give } from "./components/Give.tsx";
@@ -208,6 +209,10 @@ const Main: FC<{ app: Promise<EvoluApp> }> = ({ app }) => {
       setView({ type: "dossier", contactId: id, meetingId });
       window.scrollTo(0, 0);
     },
+    openTrip: (id: string) => {
+      setView({ type: "trip", tripId: id });
+      window.scrollTo(0, 0);
+    },
     setTab: (t: Tab) => {
       setView(null);
       setTab(t);
@@ -242,6 +247,8 @@ const Main: FC<{ app: Promise<EvoluApp> }> = ({ app }) => {
             <Notifier />
             {view?.type === "contact" ? (
               <ContactDetail contactId={view.contactId} onBack={() => setView(null)} />
+            ) : view?.type === "trip" ? (
+              <TripView tripId={view.tripId} onBack={() => setView(null)} />
             ) : view?.type === "dossier" ? (
               <DossierView
                 contactId={view.contactId}

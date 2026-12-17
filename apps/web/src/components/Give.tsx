@@ -3,6 +3,7 @@ import { matchOffersToNeeds } from "@networking-app/core";
 import { useState, type FC, type FormEvent } from "react";
 import { contactsQuery, needsQuery, nowIso, offersQuery, useEvolu, useQueries, type ContactRow } from "../db.ts";
 import { useNav } from "../nav.tsx";
+import { Intros } from "./Intros.tsx";
 import { Button, Card, inputClass, Muted } from "./ui.tsx";
 
 const text1000 = (v: string) => {
@@ -111,6 +112,7 @@ export const Give: FC = () => {
           </ul>
         </Card>
       )}
+      <Intros />
     </div>
   );
 };

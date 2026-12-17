@@ -2,6 +2,7 @@ import { NonEmptyTrimmedString1000 } from "@evolu/common";
 import { use, useState, type FC } from "react";
 import { authMode, myProfileQuery, run, transports, useEvolu, useOwnerSyncStatus, useQuery } from "../db.ts";
 import { AiSettings } from "./AiSettings.tsx";
+import { Backup } from "./Backup.tsx";
 import { Button, Card, Field, inputClass, Muted } from "./ui.tsx";
 
 const OneLiner: FC = () => {
@@ -65,6 +66,7 @@ export const Account: FC = () => {
         )}
       </Card>
 
+      <Backup />
       <Card>
         <h2 className="text-sm font-medium">Storage &amp; sync</h2>
         <ul className="mt-2 space-y-1 text-sm text-slate-600 dark:text-slate-400">

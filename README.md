@@ -7,6 +7,24 @@ It helps you keep in touch on purpose: reminders to reconnect, paced by how clos
 get to each person; reminders to re-check their profile for job changes; follow-ups after
 meetings; and a "give before you ask" check, with your response rate measured against an 80% goal.
 
+## What it does
+
+- **Today.** Reconnect, re-check, follow-up, birthday and pre-meeting reminders, ordered by urgency,
+  plus a nudge when a message has gone unanswered for a week.
+- **People you haven't contacted yet.** Import contacts (LinkedIn `Connections.csv`, any contacts CSV,
+  or vCard), parsed on your device, with duplicates detected. Never-contacted people don't trigger
+  reconnect reminders. Instead, Today suggests a few first messages a week (you set the pace), starting
+  with people you most want to know and warm paths. Each comes with a give-first draft.
+- **Give first.** A list of what you can offer, matched to the needs your contacts have mentioned.
+- **Intros.** Suggested introductions (one person's need ↔ another's expertise or past advice), done
+  double opt-in: ask the helper first, then the other person, and send the intro only when both say yes.
+- **Trips / city mode.** Add a trip and see who you know in that city ("NYC" matches "New York"),
+  ordered by how close you want to get and how long it's been, with coffee-invite drafts.
+- **Dream list** with warm paths, a **pre-meeting dossier**, **transcripts** with AI analysis,
+  **Ask** (search everyone's advice, or find who would know) and a **wisdom** library.
+- **Encrypted backup.** Download a passphrase-encrypted file (AES-256-GCM, PBKDF2) of everything
+  except your API key, and restore it later. It works without any server.
+
 ## Privacy model
 
 - **Your data lives on your devices.** Each device keeps a SQLite database (in the browser via
@@ -51,7 +69,8 @@ Add your Claude API key on the **Me** tab (create one in the Claude Console at p
 ## Layout
 
 ```
-packages/core   Platform-independent logic (cadence engine, reminders, outreach metrics), unit-tested.
+packages/core   Platform-independent logic (cadence engine, reminders, outreach metrics, first-outreach
+                queue, contact import, intros, city matching, encrypted backup), unit-tested.
                 Shared by the web app and the future Expo phone app.
                 core/ai: model routing, redaction/pseudonymization, prompts, search, Ollama and Claude clients.
 apps/web        Vite + React PWA (mobile-first), with the Evolu schema and UI.
