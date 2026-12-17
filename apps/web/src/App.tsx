@@ -13,6 +13,7 @@ import { Suspense, use, useEffect, useState, useSyncExternalStore, type FC } fro
 import { Account } from "./components/Account.tsx";
 import { ContactDetail } from "./components/ContactDetail.tsx";
 import { Contacts } from "./components/Contacts.tsx";
+import { Ask } from "./components/Ask.tsx";
 import { DossierView } from "./components/Dossier.tsx";
 import { Dream } from "./components/Dream.tsx";
 import { Give } from "./components/Give.tsx";
@@ -224,7 +225,7 @@ const Main: FC<{ app: Promise<EvoluApp> }> = ({ app }) => {
     >
       <NavContext value={nav}>
         <nav className="mb-4 flex gap-1 rounded-xl bg-slate-200/60 p-1 dark:bg-slate-800/60">
-          {(["reminders", "contacts", "give", "dream", "account"] as const).map((t) => (
+          {(["reminders", "contacts", "ask", "give", "dream", "account"] as const).map((t) => (
             <button
               key={t}
               onClick={() => nav.setTab(t)}
@@ -251,6 +252,7 @@ const Main: FC<{ app: Promise<EvoluApp> }> = ({ app }) => {
               <>
                 {tab === "reminders" && <Reminders />}
                 {tab === "contacts" && <Contacts />}
+                {tab === "ask" && <Ask />}
                 {tab === "give" && <Give />}
                 {tab === "dream" && <Dream />}
                 {tab === "account" && <Account />}

@@ -1,10 +1,11 @@
 import { createContext, useContext } from "react";
 
-export type Tab = "reminders" | "contacts" | "give" | "dream" | "account";
+export type Tab = "reminders" | "contacts" | "ask" | "give" | "dream" | "account";
 
 export const TAB_LABELS: Record<Tab, string> = {
   reminders: "Today",
   contacts: "People",
+  ask: "Ask",
   give: "Give",
   dream: "Dream",
   account: "Me",

@@ -41,6 +41,7 @@ import {
 import { formatDays, toCadenceContact, toOutreach } from "../model.ts";
 import { ContactForm } from "./ContactForm.tsx";
 import { MeetingsSection, NeedsSection } from "./ContactExtras.tsx";
+import { AdviceSection, TranscriptsSection } from "./Transcripts.tsx";
 import { Button, Card, Field, inputClass, Muted } from "./ui.tsx";
 
 export const PURPOSE_LABELS: Record<InteractionPurpose, string> = {
@@ -145,6 +146,13 @@ export const ContactDetail: FC<{ contactId: string; onBack: () => void }> = ({ c
             {c.relationshipContext && <Row label="Context">{c.relationshipContext}</Row>}
           </dl>
         )}
+        {c.expertise && (
+          <p className="mt-2 flex flex-wrap gap-1">
+            {c.expertise.split(",").map((t) => t.trim()).filter(Boolean).map((t) => (
+              <span key={t} className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700 dark:bg-slate-800 dark:text-slate-300">{t}</span>
+            ))}
+          </p>
+        )}
         <div className="mt-3 flex flex-wrap gap-1.5">
           {c.linkedinUrl && <a className={linkClass} href={c.linkedinUrl} target="_blank" rel="noreferrer">LinkedIn</a>}
           {c.websiteUrl && <a className={linkClass} href={c.websiteUrl} target="_blank" rel="noreferrer">Website</a>}
@@ -181,6 +189,8 @@ export const ContactDetail: FC<{ contactId: string; onBack: () => void }> = ({ c
         </Section>
       )}
 
+      <TranscriptsSection contact={c} />
+      <AdviceSection contactId={c.id} />
       <NeedsSection contactId={c.id} />
       <Recheck contact={c} />
       <Facts contactId={c.id} facts={facts} />

@@ -52,6 +52,7 @@ export const ContactForm: FC<{ contact?: ContactRow; onDone: () => void }> = ({ 
     howWeMet: str(c?.howWeMet),
     introducedBy: str(c?.introducedBy),
     relationshipContext: str(c?.relationshipContext),
+    expertise: str(c?.expertise),
     currentCloseness: c ? str(c.currentCloseness) : "1",
     desiredCloseness: c ? str(c.desiredCloseness) : "3",
     reconnectEveryDays: str(c?.reconnectEveryDays),
@@ -83,6 +84,7 @@ export const ContactForm: FC<{ contact?: ContactRow; onDone: () => void }> = ({ 
       howWeMet: optional(NonEmptyTrimmedString1000, f.howWeMet, "How we met"),
       introducedBy: optional(NonEmptyTrimmedString100, f.introducedBy, "Introduced by"),
       relationshipContext: optional(NonEmptyTrimmedString1000, f.relationshipContext, "Relationship context"),
+      expertise: optional(NonEmptyTrimmedString1000, f.expertise, "Expertise"),
       currentCloseness: optional(Closeness, f.currentCloseness, "Current closeness", Number),
       desiredCloseness: optional(Closeness, f.desiredCloseness, "Desired closeness", Number),
       reconnectEveryDays: optional(IntervalDays, f.reconnectEveryDays, "Reconnect every (days)", Number),
@@ -102,6 +104,7 @@ export const ContactForm: FC<{ contact?: ContactRow; onDone: () => void }> = ({ 
       howWeMet: val(p.howWeMet),
       introducedBy: val(p.introducedBy),
       relationshipContext: val(p.relationshipContext),
+      expertise: val(p.expertise),
       currentCloseness: val(p.currentCloseness),
       desiredCloseness: val(p.desiredCloseness),
       reconnectEveryDays: val(p.reconnectEveryDays),
@@ -145,6 +148,7 @@ export const ContactForm: FC<{ contact?: ContactRow; onDone: () => void }> = ({ 
             />
           </Field>
         </div>
+        <div className="col-span-2">{input("expertise", "Expertise (comma-separated topics they know well)")}</div>
         {c && (
           <>
             {input("reconnectEveryDays", "Reconnect every N days (override)", "number")}

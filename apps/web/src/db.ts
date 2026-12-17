@@ -43,12 +43,20 @@ export const NeedId = id("Need");
 export const DreamContactId = id("DreamContact");
 export const MeetingId = id("Meeting");
 export const MyProfileId = id("MyProfile");
+export const TranscriptId = id("Transcript");
+export const InsightId = id("Insight");
+export const AiSettingsId = id("AiSettings");
+export const EmbeddingId = id("Embedding");
 
 /** 1 = acquaintance … 5 = inner circle. */
 export const Closeness = between(1, 5)(Int);
 /** An interval override in days (1 day to 10 years). */
 export const IntervalDays = between(1, 3650)(Int);
 export const LongText = maxLength(20_000)(NonEmptyTrimmedString);
+/** Transcripts: up to ~200k characters (a few hours of talk), within Evolu's mutation limit. */
+export const TranscriptText = maxLength(200_000)(NonEmptyTrimmedString);
+/** A base64 Float32 embedding (local-only). */
+export const VectorText = maxLength(100_000)(NonEmptyTrimmedString);
 export const Purpose = union("ask", "give", "catchUp", "meeting");
 export const ProfileChangeKind = union("jobChange", "titleChange", "cityChange");
 export const DreamStatus = union("researching", "seekingIntro", "introRequested", "connected", "parked");
@@ -79,6 +87,8 @@ export const Schema = {
     relationshipContext: nullOr(NonEmptyTrimmedString1000),
     /** Research notes: career milestones, expertise, recent news, things they've made. */
     research: nullOr(LongText),
+    /** Comma-separated topics they know a lot about, e.g. "fundraising, b2b sales". */
+    expertise: nullOr(NonEmptyTrimmedString1000),
   },
   interaction: {
     id: InteractionId,
@@ -158,6 +168,43 @@ export const Schema = {
     id: MyProfileId,
     oneLiner: nullOr(NonEmptyTrimmedString1000),
   },
+  /** A conversation transcript (synced, end-to-end encrypted). Analyzed only by the local model. */
+  transcript: {
+    id: TranscriptId,
+    contactId: ContactId,
+    at: DateIso,
+    title: nullOr(NonEmptyTrimmedString100),
+    text: TranscriptText,
+    summary: nullOr(LongText),
+    analyzedAt: nullOr(DateIso),
+  },
+  /** Advice or an insight someone shared: the "wisdom library". */
+  insight: {
+    id: InsightId,
+    contactId: ContactId,
+    topic: nullOr(NonEmptyTrimmedString100),
+    text: NonEmptyTrimmedString1000,
+    quote: nullOr(NonEmptyTrimmedString1000),
+    transcriptId: nullOr(TranscriptId),
+  },
+  /** Local-only AI settings, including your Claude API key: never synced, never in the repo. */
+  _aiSettings: {
+    id: AiSettingsId,
+    claudeApiKey: nullOr(NonEmptyTrimmedString1000),
+    claudeModel: nullOr(NonEmptyTrimmedString100),
+    ollamaUrl: nullOr(NonEmptyTrimmedString1000),
+    ollamaChatModel: nullOr(NonEmptyTrimmedString100),
+    ollamaEmbedModel: nullOr(NonEmptyTrimmedString100),
+    localOnly: nullOr(SqliteBoolean),
+  },
+  /** Local-only embeddings for semantic search, recomputed per device. */
+  _embedding: {
+    id: EmbeddingId,
+    docKey: NonEmptyTrimmedString1000,
+    model: NonEmptyTrimmedString100,
+    hash: NonEmptyTrimmedString100,
+    vector: VectorText,
+  },
   /** Local-only (the `_` prefix: never synced): which reminders this device already notified. */
   _notificationLog: {
     id: NotificationLogId,
@@ -214,6 +261,8 @@ export const createApp = (auth: EvoluAppAuth): Promise<App> =>
         create("profileEventContactId").on("profileEvent").column("contactId"),
         create("needContactId").on("need").column("contactId"),
         create("meetingContactId").on("meeting").column("contactId"),
+        create("transcriptContactId").on("transcript").column("contactId"),
+        create("insightContactId").on("insight").column("contactId"),
       ],
     }),
   );
@@ -339,6 +388,53 @@ export const myProfileQuery = createQuery((db) =>
   db.selectFrom("myProfile").selectAll().where("isDeleted", "is not", sqliteTrue).orderBy("createdAt").limit(1),
 );
 
+export const transcriptsQuery = createQuery((db) =>
+  db
+    .selectFrom("transcript")
+    .select(["id", "contactId", "at", "title", "summary", "analyzedAt", "createdAt"])
+    .where("isDeleted", "is not", sqliteTrue)
+    .where("contactId", "is not", null)
+    .where("at", "is not", null)
+    .$narrowType<{ contactId: KyselyNotNull; at: KyselyNotNull }>()
+    .orderBy("at", "desc"),
+);
+export type TranscriptRow = typeof transcriptsQuery.Row;
+
+export const insightsQuery = createQuery((db) =>
+  db
+    .selectFrom("insight")
+    .selectAll()
+    .where("isDeleted", "is not", sqliteTrue)
+    .where("contactId", "is not", null)
+    .where("text", "is not", null)
+    .$narrowType<{ contactId: KyselyNotNull; text: KyselyNotNull }>()
+    .orderBy("createdAt", "desc"),
+);
+export type InsightRow = typeof insightsQuery.Row;
+
+export const aiSettingsQuery = createQuery((db) => db.selectFrom("_aiSettings").selectAll().limit(1));
+export type AiSettingsRow = typeof aiSettingsQuery.Row;
+
+export const embeddingsQuery = createQuery((db) =>
+  db
+    .selectFrom("_embedding")
+    .select(["id", "docKey", "model", "hash", "vector"])
+    .where("docKey", "is not", null)
+    .where("vector", "is not", null)
+    .$narrowType<{ docKey: KyselyNotNull; vector: KyselyNotNull }>(),
+);
+
 export const isoFromDate = (d: Date): DateIso => DateIso.orThrow(d.toISOString());
 
 export const nowIso = (): DateIso => DateIso.orThrow(new Date().toISOString());
+
+/** A transcript's full text (lists don't load it). */
+export const transcriptTextQuery = (transcriptId: typeof TranscriptId.Output) =>
+  createQuery((db) =>
+    db
+      .selectFrom("transcript")
+      .select(["id", "text"])
+      .where("id", "=", transcriptId)
+      .where("text", "is not", null)
+      .$narrowType<{ text: KyselyNotNull }>(),
+  );

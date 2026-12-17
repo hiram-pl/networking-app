@@ -17,15 +17,43 @@ meetings; and a "give before you ask" check, with your response rate measured ag
 - **Sync is optional and end-to-end encrypted.** It is off by default. If you point the app at a
   relay (ideally one you host), the relay stores only ciphertext. This has been verified: the
   relay's database contains no readable names, notes or table names.
-- **AI (planned).** Ollama on your own machine handles routine and sensitive work. The Claude API,
-  called directly from your device with your own key, handles harder reasoning, and only on text
-  that has been redacted locally first.
+- **AI, split by sensitivity.** See below.
+
+## AI
+
+| Task | Runs on | What leaves your device |
+|---|---|---|
+| Transcript analysis (summary, facts, needs, expertise, advice, follow-ups) | Ollama, locally | Nothing |
+| Semantic search index (embeddings) | Ollama, locally | Nothing |
+| Ask your network / combine advice | Claude (or Ollama in local-only mode) | Notes with people's names → `[P1]`, companies → `[C1]`, emails and phone numbers removed, private facts left out |
+| Dossier web research | Claude with web search | Only name, title, company, city and public links |
+
+- The app shows exactly what will be sent before anything goes to Claude, and restores names
+  on-device in the answer.
+- Your Claude API key is entered in the app and stored only in the device's local database
+  (a local-only table, never synced, never in this repo). Calls go straight from your device to
+  Anthropic; the API doesn't train on your data by default.
+- A **Local only** switch keeps everything on your computer.
+- Nothing from a transcript is saved until you review it.
+
+### Setting up Ollama
+
+Install [Ollama](https://ollama.com), then:
+
+```bash
+ollama pull qwen3:8b            # chat model (~5 GB; fine on 16 GB RAM)
+ollama pull nomic-embed-text    # embeddings (~270 MB)
+OLLAMA_ORIGINS="http://localhost:5173" ollama serve   # allow the app's origin
+```
+
+Add your Claude API key on the **Me** tab (create one in the Claude Console at platform.claude.com).
 
 ## Layout
 
 ```
 packages/core   Platform-independent logic (cadence engine, reminders, outreach metrics), unit-tested.
                 Shared by the web app and the future Expo phone app.
+                core/ai: model routing, redaction/pseudonymization, prompts, search, Ollama and Claude clients.
 apps/web        Vite + React PWA (mobile-first), with the Evolu schema and UI.
 ```
 

@@ -1,6 +1,7 @@
 import { NonEmptyTrimmedString1000 } from "@evolu/common";
 import { use, useState, type FC } from "react";
 import { authMode, myProfileQuery, run, transports, useEvolu, useOwnerSyncStatus, useQuery } from "../db.ts";
+import { AiSettings } from "./AiSettings.tsx";
 import { Button, Card, Field, inputClass, Muted } from "./ui.tsx";
 
 const OneLiner: FC = () => {
@@ -44,6 +45,7 @@ export const Account: FC = () => {
   return (
     <div className="space-y-4">
       <OneLiner />
+      <AiSettings />
       <Card>
         <h2 className="text-sm font-medium">Recovery phrase</h2>
         <Muted>

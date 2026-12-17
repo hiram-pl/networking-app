@@ -14,6 +14,7 @@ import {
   useEvolu,
   useQueries,
 } from "../db.ts";
+import { AiResearch } from "./AiResearch.tsx";
 import { Button, Card, Field, inputClass, Muted } from "./ui.tsx";
 
 export const DossierView: FC<{ contactId: string; meetingId: string | null; onBack: () => void }> = ({
@@ -132,10 +133,12 @@ export const DossierView: FC<{ contactId: string; meetingId: string | null; onBa
           <Muted>
             {c.research
               ? "Shown above under Research."
-              : "Career milestones, expertise, recent news, things they've made. (AI research will fill this in later.)"}
+              : "Career milestones, expertise, recent news, things they've made. Write your own, or research with AI below."}
           </Muted>
         )}
       </Card>
+
+      {!editingResearch && <AiResearch contact={c} />}
     </div>
   );
 };
