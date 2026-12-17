@@ -1,0 +1,15 @@
+{
+  "name": "networking-app",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @networking-app/web dev",
+    "build": "pnpm --filter @networking-app/web build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck"
+  }
+}

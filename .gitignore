@@ -1,0 +1,29 @@
+# Dependencies and build output
+node_modules/
+dist/
+dev-dist/
+.vite/
+*.tsbuildinfo
+coverage/
+
+# Secrets and local config — never commit
+.env
+.env.*
+!.env.example
+*.pem
+
+# Personal data — this repo is public. Contacts, transcripts and backups
+# live on your device (and encrypted on a relay), never in git.
+*.sqlite
+*.sqlite3
+*.db
+backups/
+exports/
+transcripts/
+data/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
