@@ -1,7 +1,7 @@
 import { sqliteTrue } from "@evolu/common";
 import { buildReminders, type Reminder } from "@networking-app/core";
 import { useEffect, useState } from "react";
-import { contactsQuery, followUpsQuery, interactionsQuery, useQueries, type ContactRow } from "./db.ts";
+import { contactsQuery, followUpsQuery, interactionsQuery, meetingsQuery, useQueries, type ContactRow } from "./db.ts";
 import { lastInteractionByContact, toCadenceContact } from "./model.ts";
 
 /** Re-renders every `ms` so time-based reminders stay current while the app is open. */
@@ -26,7 +26,12 @@ export interface ReminderData {
 }
 
 export const useReminders = (): ReminderData => {
-  const [contacts, interactions, followUps] = useQueries([contactsQuery, interactionsQuery, followUpsQuery]);
+  const [contacts, interactions, followUps, meetings] = useQueries([
+    contactsQuery,
+    interactionsQuery,
+    followUpsQuery,
+    meetingsQuery,
+  ]);
   const now = useNow();
   const last = lastInteractionByContact(interactions);
   const reminders = buildReminders({
@@ -39,6 +44,7 @@ export const useReminders = (): ReminderData => {
       done: f.done === sqliteTrue,
       description: f.description ?? "",
     })),
+    meetings: meetings.map((m) => ({ id: m.id, contactId: m.contactId, at: m.at, done: m.done === sqliteTrue })),
   });
   return { reminders, contactsById: new Map<string, ContactRow>(contacts.map((c) => [c.id, c])), now };
 };

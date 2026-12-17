@@ -17,6 +17,10 @@ const titleFor = (r: Reminder, c: ContactRow): string => {
       return r.dueInDays === 0 ? `It's ${c.name}'s birthday` : `${c.name}'s birthday is ${r.dueInDays === 1 ? "tomorrow" : `in ${r.dueInDays} days`}`;
     case "followUp":
       return `Follow up with ${c.name}`;
+    case "prep":
+      return `Prep for your meeting with ${c.name}`;
+    case "debrief":
+      return `How did it go with ${c.name}? Log notes and follow up`;
   }
 };
 

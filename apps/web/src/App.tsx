@@ -13,11 +13,14 @@ import { Suspense, use, useEffect, useState, useSyncExternalStore, type FC } fro
 import { Account } from "./components/Account.tsx";
 import { ContactDetail } from "./components/ContactDetail.tsx";
 import { Contacts } from "./components/Contacts.tsx";
+import { DossierView } from "./components/Dossier.tsx";
+import { Dream } from "./components/Dream.tsx";
+import { Give } from "./components/Give.tsx";
 import { Notifier } from "./components/Notifier.tsx";
 import { Reminders } from "./components/Reminders.tsx";
 import { Button, Card, ErrorBoundary, Muted } from "./components/ui.tsx";
 import { appName, authMode, createApp, EvoluAppProvider, run, type App as EvoluApp } from "./db.ts";
-import { NavContext, type Tab } from "./nav.tsx";
+import { NavContext, TAB_LABELS, type Tab, type View } from "./nav.tsx";
 
 /** The started app lives outside React state so remounting Unlock doesn't lose it. */
 const startedApp = createStore<Promise<EvoluApp> | null>(null);
@@ -179,13 +182,17 @@ const contactFromUrl = (url: string): string | null => new URL(url, location.ori
 
 const Main: FC<{ app: Promise<EvoluApp> }> = ({ app }) => {
   const [tab, setTab] = useState<Tab>("reminders");
-  const [contactId, setContactId] = useState<string | null>(() => contactFromUrl(location.href));
+  const [view, setView] = useState<View | null>(() => {
+    const id = contactFromUrl(location.href);
+    return id ? { type: "contact", contactId: id } : null;
+  });
 
   useEffect(() => {
     if (contactFromUrl(location.href)) history.replaceState(null, "", "/");
     // A notification clicked while the app is already open.
     const onMessage = (e: MessageEvent<{ type?: string; url?: string }>) => {
-      if (e.data?.type === "open" && e.data.url) setContactId(contactFromUrl(e.data.url));
+      const id = e.data?.type === "open" && e.data.url ? contactFromUrl(e.data.url) : null;
+      if (id) setView({ type: "contact", contactId: id });
     };
     navigator.serviceWorker?.addEventListener("message", onMessage);
     return () => navigator.serviceWorker?.removeEventListener("message", onMessage);
@@ -193,11 +200,15 @@ const Main: FC<{ app: Promise<EvoluApp> }> = ({ app }) => {
 
   const nav = {
     openContact: (id: string) => {
-      setContactId(id);
+      setView({ type: "contact", contactId: id });
+      window.scrollTo(0, 0);
+    },
+    openDossier: (id: string, meetingId: string | null = null) => {
+      setView({ type: "dossier", contactId: id, meetingId });
       window.scrollTo(0, 0);
     },
     setTab: (t: Tab) => {
-      setContactId(null);
+      setView(null);
       setTab(t);
     },
   };
@@ -213,27 +224,35 @@ const Main: FC<{ app: Promise<EvoluApp> }> = ({ app }) => {
     >
       <NavContext value={nav}>
         <nav className="mb-4 flex gap-1 rounded-xl bg-slate-200/60 p-1 dark:bg-slate-800/60">
-          {(["reminders", "contacts", "account"] as const).map((t) => (
+          {(["reminders", "contacts", "give", "dream", "account"] as const).map((t) => (
             <button
               key={t}
               onClick={() => nav.setTab(t)}
-              className={`flex-1 rounded-lg px-3 py-1.5 text-sm font-medium capitalize ${
-                tab === t && !contactId ? "bg-white shadow-sm dark:bg-slate-900" : "text-slate-600 dark:text-slate-400"
+              className={`flex-1 rounded-lg px-2 py-1.5 text-sm font-medium ${
+                tab === t && !view ? "bg-white shadow-sm dark:bg-slate-900" : "text-slate-600 dark:text-slate-400"
               }`}
             >
-              {t}
+              {TAB_LABELS[t]}
             </button>
           ))}
         </nav>
         <ErrorBoundary fallback={<Muted>Your data couldn&apos;t load. See the console for details.</Muted>}>
           <Suspense fallback={<Muted>Loading…</Muted>}>
             <Notifier />
-            {contactId ? (
-              <ContactDetail contactId={contactId} onBack={() => setContactId(null)} />
+            {view?.type === "contact" ? (
+              <ContactDetail contactId={view.contactId} onBack={() => setView(null)} />
+            ) : view?.type === "dossier" ? (
+              <DossierView
+                contactId={view.contactId}
+                meetingId={view.meetingId}
+                onBack={() => setView({ type: "contact", contactId: view.contactId })}
+              />
             ) : (
               <>
                 {tab === "reminders" && <Reminders />}
                 {tab === "contacts" && <Contacts />}
+                {tab === "give" && <Give />}
+                {tab === "dream" && <Dream />}
                 {tab === "account" && <Account />}
               </>
             )}

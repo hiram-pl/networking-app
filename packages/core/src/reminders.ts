@@ -7,7 +7,7 @@ import {
 } from "./cadence.ts";
 import { DAY_MS, toMs, type Instant } from "./time.ts";
 
-export type ReminderKind = "reconnect" | "recheck" | "birthday" | "followUp";
+export type ReminderKind = "reconnect" | "recheck" | "birthday" | "followUp" | "prep" | "debrief";
 
 export interface Reminder {
   /** Stable key, e.g. for dismissing or de-duplicating notifications. */
@@ -29,6 +29,17 @@ export interface FollowUp {
   readonly done: boolean;
   readonly description: string;
 }
+
+export interface PlannedMeeting {
+  readonly id: string;
+  readonly contactId: string;
+  readonly at: Instant;
+  /** Logged (or cancelled). */
+  readonly done: boolean;
+}
+
+/** Prep reminders appear this many days before a meeting. */
+export const PREP_WINDOW_DAYS = 2;
 
 export interface BirthdayContact {
   readonly id: string;
@@ -79,6 +90,7 @@ export const POST_MEETING_FOLLOW_UP_HOURS = 24;
 export interface BuildRemindersInput {
   readonly contacts: ReadonlyArray<CadenceContact & BirthdayContact>;
   readonly followUps?: ReadonlyArray<FollowUp>;
+  readonly meetings?: ReadonlyArray<PlannedMeeting>;
   readonly now: Instant;
 }
 
@@ -89,10 +101,12 @@ const STATUS_RANK: Record<Reminder["status"], number> = {
 };
 
 const KIND_RANK: Record<ReminderKind, number> = {
-  followUp: 0,
-  birthday: 1,
-  reconnect: 2,
-  recheck: 3,
+  prep: 0,
+  debrief: 1,
+  followUp: 2,
+  birthday: 3,
+  reconnect: 4,
+  recheck: 5,
 };
 
 /**
@@ -103,6 +117,7 @@ const KIND_RANK: Record<ReminderKind, number> = {
 export const buildReminders = ({
   contacts,
   followUps = [],
+  meetings = [],
   now,
 }: BuildRemindersInput): Reminder[] => {
   const nowMs = toMs(now);
@@ -174,6 +189,34 @@ export const buildReminders = ({
       dueInDays,
       detail: f.description,
     });
+  }
+
+  for (const m of meetings) {
+    if (m.done) continue;
+    const atMs = toMs(m.at);
+    if (atMs > nowMs) {
+      // Before the meeting: prep (read the dossier, set a goal).
+      const dueInDays = Math.round((startOfLocalDay(atMs).getTime() - startOfLocalDay(now).getTime()) / DAY_MS);
+      if (dueInDays > PREP_WINDOW_DAYS) continue;
+      reminders.push({
+        key: `prep:${m.id}`,
+        kind: "prep",
+        contactId: m.contactId,
+        status: dueInDays === 0 ? "due" : "upcoming",
+        dueAt: new Date(atMs),
+        dueInDays,
+      });
+    } else {
+      // After it: log how it went (which also creates the follow-up).
+      reminders.push({
+        key: `debrief:${m.id}`,
+        kind: "debrief",
+        contactId: m.contactId,
+        status: nowMs - atMs > FOLLOW_UP_GRACE_DAYS * DAY_MS ? "overdue" : "due",
+        dueAt: new Date(atMs),
+        dueInDays: -Math.floor((nowMs - atMs) / DAY_MS),
+      });
+    }
   }
 
   return reminders.sort(

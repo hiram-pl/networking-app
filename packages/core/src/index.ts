@@ -4,3 +4,6 @@ export * from "./reminders.ts";
 export * from "./outreach.ts";
 export * from "./profile.ts";
 export * from "./notify.ts";
+export * from "./match.ts";
+export * from "./dream.ts";
+export * from "./dossier.ts";

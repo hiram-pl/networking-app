@@ -38,6 +38,11 @@ export const FollowUpId = id("FollowUp");
 export const FactId = id("Fact");
 export const ProfileEventId = id("ProfileEvent");
 export const NotificationLogId = id("NotificationLog");
+export const OfferId = id("Offer");
+export const NeedId = id("Need");
+export const DreamContactId = id("DreamContact");
+export const MeetingId = id("Meeting");
+export const MyProfileId = id("MyProfile");
 
 /** 1 = acquaintance … 5 = inner circle. */
 export const Closeness = between(1, 5)(Int);
@@ -46,6 +51,7 @@ export const IntervalDays = between(1, 3650)(Int);
 export const LongText = maxLength(20_000)(NonEmptyTrimmedString);
 export const Purpose = union("ask", "give", "catchUp", "meeting");
 export const ProfileChangeKind = union("jobChange", "titleChange", "cityChange");
+export const DreamStatus = union("researching", "seekingIntro", "introRequested", "connected", "parked");
 
 export const Schema = {
   contact: {
@@ -71,6 +77,8 @@ export const Schema = {
     introducedBy: nullOr(NonEmptyTrimmedString100),
     /** Why you're connected / what the relationship is about. */
     relationshipContext: nullOr(NonEmptyTrimmedString1000),
+    /** Research notes: career milestones, expertise, recent news, things they've made. */
+    research: nullOr(LongText),
   },
   interaction: {
     id: InteractionId,
@@ -105,6 +113,50 @@ export const Schema = {
     toValue: nullOr(NonEmptyTrimmedString100),
     /** Set once you've congratulated them or dismissed it. */
     handled: nullOr(SqliteBoolean),
+  },
+  /** Give-first list: what you can offer people (intros, skills, feedback, resources). */
+  offer: {
+    id: OfferId,
+    text: NonEmptyTrimmedString1000,
+    /** Comma-separated tags used for matching, e.g. "design, hiring". */
+    tags: nullOr(NonEmptyTrimmedString1000),
+    archived: nullOr(SqliteBoolean),
+  },
+  /** What a contact is working on or looking for. */
+  need: {
+    id: NeedId,
+    contactId: ContactId,
+    text: NonEmptyTrimmedString1000,
+    tags: nullOr(NonEmptyTrimmedString1000),
+    resolved: nullOr(SqliteBoolean),
+  },
+  /** People you'd most like to meet, and what you want from (and can offer) each. */
+  dreamContact: {
+    id: DreamContactId,
+    name: NonEmptyTrimmedString100,
+    title: nullOr(NonEmptyTrimmedString100),
+    company: nullOr(NonEmptyTrimmedString100),
+    city: nullOr(NonEmptyTrimmedString100),
+    linkedinUrl: nullOr(HttpUrl),
+    why: nullOr(NonEmptyTrimmedString1000),
+    whatIOffer: nullOr(NonEmptyTrimmedString1000),
+    status: DreamStatus,
+    /** Set once they become a contact. */
+    contactId: nullOr(ContactId),
+  },
+  /** A planned meeting: drives prep (dossier) and debrief reminders. */
+  meeting: {
+    id: MeetingId,
+    contactId: ContactId,
+    at: DateIso,
+    goal: nullOr(NonEmptyTrimmedString1000),
+    reason: nullOr(NonEmptyTrimmedString1000),
+    done: nullOr(SqliteBoolean),
+  },
+  /** About you: used in intro drafts. One row. */
+  myProfile: {
+    id: MyProfileId,
+    oneLiner: nullOr(NonEmptyTrimmedString1000),
   },
   /** Local-only (the `_` prefix: never synced): which reminders this device already notified. */
   _notificationLog: {
@@ -160,6 +212,8 @@ export const createApp = (auth: EvoluAppAuth): Promise<App> =>
         create("contactCreatedAt").on("contact").column("createdAt"),
         create("factContactId").on("fact").column("contactId"),
         create("profileEventContactId").on("profileEvent").column("contactId"),
+        create("needContactId").on("need").column("contactId"),
+        create("meetingContactId").on("meeting").column("contactId"),
       ],
     }),
   );
@@ -231,6 +285,58 @@ export const notificationLogQuery = createQuery((db) =>
     .select(["id", "key"])
     .where("key", "is not", null)
     .$narrowType<{ key: KyselyNotNull }>(),
+);
+
+export const offersQuery = createQuery((db) =>
+  db
+    .selectFrom("offer")
+    .selectAll()
+    .where("isDeleted", "is not", sqliteTrue)
+    .where("archived", "is not", sqliteTrue)
+    .where("text", "is not", null)
+    .$narrowType<{ text: KyselyNotNull }>()
+    .orderBy("createdAt"),
+);
+export type OfferRow = typeof offersQuery.Row;
+
+export const needsQuery = createQuery((db) =>
+  db
+    .selectFrom("need")
+    .selectAll()
+    .where("isDeleted", "is not", sqliteTrue)
+    .where("resolved", "is not", sqliteTrue)
+    .where("contactId", "is not", null)
+    .where("text", "is not", null)
+    .$narrowType<{ contactId: KyselyNotNull; text: KyselyNotNull }>()
+    .orderBy("createdAt"),
+);
+export type NeedRow = typeof needsQuery.Row;
+
+export const dreamContactsQuery = createQuery((db) =>
+  db
+    .selectFrom("dreamContact")
+    .selectAll()
+    .where("isDeleted", "is not", sqliteTrue)
+    .where("name", "is not", null)
+    .$narrowType<{ name: KyselyNotNull }>()
+    .orderBy("createdAt"),
+);
+export type DreamContactRow = typeof dreamContactsQuery.Row;
+
+export const meetingsQuery = createQuery((db) =>
+  db
+    .selectFrom("meeting")
+    .selectAll()
+    .where("isDeleted", "is not", sqliteTrue)
+    .where("contactId", "is not", null)
+    .where("at", "is not", null)
+    .$narrowType<{ contactId: KyselyNotNull; at: KyselyNotNull }>()
+    .orderBy("at"),
+);
+export type MeetingRow = typeof meetingsQuery.Row;
+
+export const myProfileQuery = createQuery((db) =>
+  db.selectFrom("myProfile").selectAll().where("isDeleted", "is not", sqliteTrue).orderBy("createdAt").limit(1),
 );
 
 export const isoFromDate = (d: Date): DateIso => DateIso.orThrow(d.toISOString());

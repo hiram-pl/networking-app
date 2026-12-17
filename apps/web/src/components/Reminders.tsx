@@ -23,6 +23,8 @@ const KIND_LABEL: Record<Reminder["kind"], string> = {
   recheck: "Re-check profile",
   birthday: "Birthday",
   followUp: "Follow up",
+  prep: "Meeting prep",
+  debrief: "How did it go?",
 };
 
 const STATUS_STYLE: Record<Reminder["status"], string> = {
@@ -85,7 +87,7 @@ const ReminderRow: FC<{
   followUpId: FollowUpRow["id"] | undefined;
 }> = ({ reminder: r, contact: c, followUpId }) => {
   const { insert, update } = useEvolu();
-  const { openContact } = useNav();
+  const { openContact, openDossier } = useNav();
   const logCatchUp = () =>
     insert("interaction", { contactId: c.id, at: nowIso(), purpose: "catchUp", initiatedByMe: sqliteTrue, gotReply: null });
   const snooze = () =>
@@ -94,7 +96,10 @@ const ReminderRow: FC<{
   return (
     <Card>
       <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[r.status]}`}>
-        {KIND_LABEL[r.kind]} · {formatDays(r.dueInDays)}
+        {KIND_LABEL[r.kind]} ·{" "}
+        {r.kind === "prep" || r.kind === "debrief"
+          ? r.dueAt.toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })
+          : formatDays(r.dueInDays)}
       </span>
       <button className="mt-1.5 block text-left" onClick={() => openContact(c.id)}>
         <h3 className="font-medium hover:underline">{c.name}</h3>
@@ -134,6 +139,16 @@ const ReminderRow: FC<{
         {r.kind === "followUp" && followUpId && (
           <Button variant="primary" onClick={() => update("followUp", { id: followUpId, done: sqliteTrue })}>
             Done
+          </Button>
+        )}
+        {r.kind === "prep" && (
+          <Button variant="primary" onClick={() => openDossier(c.id, r.key.slice("prep:".length))}>
+            Open dossier
+          </Button>
+        )}
+        {r.kind === "debrief" && (
+          <Button variant="primary" onClick={() => openContact(c.id)}>
+            Log how it went
           </Button>
         )}
         {(r.kind === "reconnect" || r.kind === "recheck") && <Button onClick={snooze}>Snooze 7 days</Button>}

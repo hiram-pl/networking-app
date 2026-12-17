@@ -87,3 +87,29 @@ describe("buildReminders", () => {
     expect(reminders.map((r) => r.key)).toEqual(["reconnect:high", "reconnect:low"]);
   });
 });
+
+describe("meetings", () => {
+  const contacts = [{ id: "c", createdAt: NOW, currentCloseness: 3 as const, desiredCloseness: 3 as const, lastInteractionAt: NOW, lastRecheckAt: NOW, birthday: null }];
+  const at = (hours: number) => new Date(NOW.getTime() + hours * 3600_000);
+
+  test("prep shows up to 2 days before, due on the day; debrief after; done hides both", () => {
+    const reminders = buildReminders({
+      now: NOW,
+      contacts,
+      meetings: [
+        { id: "today", contactId: "c", at: at(3), done: false },
+        { id: "in2", contactId: "c", at: at(48), done: false },
+        { id: "in5", contactId: "c", at: at(120), done: false },
+        { id: "past", contactId: "c", at: at(-5), done: false },
+        { id: "longpast", contactId: "c", at: at(-24 * 5), done: false },
+        { id: "logged", contactId: "c", at: at(-5), done: true },
+      ],
+    });
+    expect(reminders.map((r) => `${r.key}:${r.status}`)).toEqual([
+      "debrief:longpast:overdue",
+      "prep:today:due",
+      "debrief:past:due",
+      "prep:in2:upcoming",
+    ]);
+  });
+});

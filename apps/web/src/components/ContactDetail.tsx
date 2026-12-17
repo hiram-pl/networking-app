@@ -40,6 +40,7 @@ import {
 } from "../db.ts";
 import { formatDays, toCadenceContact, toOutreach } from "../model.ts";
 import { ContactForm } from "./ContactForm.tsx";
+import { MeetingsSection, NeedsSection } from "./ContactExtras.tsx";
 import { Button, Card, Field, inputClass, Muted } from "./ui.tsx";
 
 export const PURPOSE_LABELS: Record<InteractionPurpose, string> = {
@@ -162,6 +163,7 @@ export const ContactDetail: FC<{ contactId: string; onBack: () => void }> = ({ c
 
       {events.map((e) => <ProfileEventCard key={e.id} event={e} contact={c} />)}
 
+      <MeetingsSection contactId={c.id} />
       <LogInteraction contact={c} interactions={interactions} />
 
       {followUps.length > 0 && (
@@ -179,6 +181,7 @@ export const ContactDetail: FC<{ contactId: string; onBack: () => void }> = ({ c
         </Section>
       )}
 
+      <NeedsSection contactId={c.id} />
       <Recheck contact={c} />
       <Facts contactId={c.id} facts={facts} />
       <History interactions={interactions} />
