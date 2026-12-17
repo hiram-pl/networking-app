@@ -181,3 +181,13 @@ export const cleanTranscript = (raw: string): string => {
   }
   return out.join("\n");
 };
+
+export const MessageDraft = z.object({
+  subject: z.string(),
+  body: z.string().describe("The message, plain text, under 120 words"),
+});
+export type MessageDraft = z.infer<typeof MessageDraft>;
+
+export const DRAFT_SYSTEM = `You improve short professional messages the user is about to send. Keep it warm, specific and brief (under 120 words), in the user's voice.
+Lead with something useful for the recipient when there is something to give; make any ask small and easy to say yes to. No flattery, no buzzwords, no exclamation marks overload.
+Use only the facts provided. People and organizations appear as placeholders like [P1] and [C1]; keep them exactly. Never mention anything marked private (none is included).`;

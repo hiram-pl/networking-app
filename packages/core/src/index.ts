@@ -7,3 +7,5 @@ export * from "./notify.ts";
 export * from "./match.ts";
 export * from "./dream.ts";
 export * from "./dossier.ts";
+export * from "./firstOutreach.ts";
+export * from "./importContacts.ts";

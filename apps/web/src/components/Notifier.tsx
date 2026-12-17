@@ -21,6 +21,10 @@ const titleFor = (r: Reminder, c: ContactRow): string => {
       return `Prep for your meeting with ${c.name}`;
     case "debrief":
       return `How did it go with ${c.name}? Log notes and follow up`;
+    case "firstReach":
+      return `Reach out to ${c.name} for the first time`;
+    case "awaitingReply":
+      return `No reply from ${c.name} yet: follow up once?`;
   }
 };
 

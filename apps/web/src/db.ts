@@ -59,6 +59,7 @@ export const TranscriptText = maxLength(200_000)(NonEmptyTrimmedString);
 export const VectorText = maxLength(100_000)(NonEmptyTrimmedString);
 export const Purpose = union("ask", "give", "catchUp", "meeting");
 export const ProfileChangeKind = union("jobChange", "titleChange", "cityChange");
+export const OutreachPerWeek = between(0, 50)(Int);
 export const DreamStatus = union("researching", "seekingIntro", "introRequested", "connected", "parked");
 
 export const Schema = {
@@ -167,6 +168,8 @@ export const Schema = {
   myProfile: {
     id: MyProfileId,
     oneLiner: nullOr(NonEmptyTrimmedString1000),
+    /** How many first messages to suggest per week (default 3; 0 = off). */
+    firstOutreachPerWeek: nullOr(OutreachPerWeek),
   },
   /** A conversation transcript (synced, end-to-end encrypted). Analyzed only by the local model. */
   transcript: {

@@ -42,6 +42,7 @@ import { formatDays, toCadenceContact, toOutreach } from "../model.ts";
 import { ContactForm } from "./ContactForm.tsx";
 import { MeetingsSection, NeedsSection } from "./ContactExtras.tsx";
 import { AdviceSection, TranscriptsSection } from "./Transcripts.tsx";
+import { FirstOutreach } from "./FirstOutreach.tsx";
 import { Button, Card, Field, inputClass, Muted } from "./ui.tsx";
 
 export const PURPOSE_LABELS: Record<InteractionPurpose, string> = {
@@ -135,9 +136,15 @@ export const ContactDetail: FC<{ contactId: string; onBack: () => void }> = ({ c
           {[c.title, c.company, c.city].filter(Boolean).join(" · ") || "No details yet"}
         </p>
         <p className="mt-2 text-xs text-slate-500">
-          Now: {current ? CLOSENESS_LABELS[current] : "—"} · Goal: {desired ? CLOSENESS_LABELS[desired] : "—"} ·
-          reconnect {formatDays(reconnect.dueInDays)} (every {reconnect.intervalDays}d) · re-check{" "}
-          {formatDays(recheck.dueInDays)}
+          Now: {current ? CLOSENESS_LABELS[current] : "—"} · Goal: {desired ? CLOSENESS_LABELS[desired] : "—"} ·{" "}
+          {interactions.length === 0 ? (
+            "not contacted yet"
+          ) : (
+            <>
+              reconnect {formatDays(reconnect.dueInDays)} (every {reconnect.intervalDays}d) · re-check{" "}
+              {formatDays(recheck.dueInDays)}
+            </>
+          )}
         </p>
         {(c.introducedBy || c.howWeMet || c.relationshipContext) && (
           <dl className="mt-3 space-y-1 text-sm">
@@ -170,6 +177,8 @@ export const ContactDetail: FC<{ contactId: string; onBack: () => void }> = ({ c
       </Card>
 
       {events.map((e) => <ProfileEventCard key={e.id} event={e} contact={c} />)}
+
+      {interactions.length === 0 && <FirstOutreach contact={c} />}
 
       <MeetingsSection contactId={c.id} />
       <LogInteraction contact={c} interactions={interactions} />

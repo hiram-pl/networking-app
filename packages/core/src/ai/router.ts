@@ -9,7 +9,7 @@
  *   (name, title, company, city, public URLs).
  */
 
-export type AiTask = "analyzeTranscript" | "embed" | "ask" | "wisdom" | "research";
+export type AiTask = "analyzeTranscript" | "embed" | "ask" | "wisdom" | "draft" | "research";
 
 export interface AiAvailability {
   /** User switch: nothing goes to the cloud. */
@@ -49,6 +49,7 @@ export const routeTask = (task: AiTask, a: AiAvailability): Route => {
       return a.ollamaEmbed ? local : { ok: false, why: "Semantic search needs Ollama's embedding model." };
     case "ask":
     case "wisdom":
+    case "draft":
       if (cloudOk) return { ok: true, provider: "claude", dataSent: "pseudonymizedNotes" };
       if (a.ollamaChat) return local;
       return {

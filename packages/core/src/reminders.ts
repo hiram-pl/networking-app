@@ -5,9 +5,26 @@ import {
   type CadenceContact,
   type DueStatus,
 } from "./cadence.ts";
-import { DAY_MS, toMs, type Instant } from "./time.ts";
+import {
+  AWAITING_REPLY_AFTER_DAYS,
+  AWAITING_REPLY_STOP_DAYS,
+  FIRST_OUTREACH_PER_WEEK,
+  firstOutreachQueue,
+  neverContacted,
+  startOfWeek,
+} from "./firstOutreach.ts";
+import type { OutreachInteraction } from "./outreach.ts";
+import { addDays, DAY_MS, toMs, type Instant } from "./time.ts";
 
-export type ReminderKind = "reconnect" | "recheck" | "birthday" | "followUp" | "prep" | "debrief";
+export type ReminderKind =
+  | "reconnect"
+  | "recheck"
+  | "birthday"
+  | "followUp"
+  | "prep"
+  | "debrief"
+  | "firstReach"
+  | "awaitingReply";
 
 export interface Reminder {
   /** Stable key, e.g. for dismissing or de-duplicating notifications. */
@@ -91,6 +108,10 @@ export interface BuildRemindersInput {
   readonly contacts: ReadonlyArray<CadenceContact & BirthdayContact>;
   readonly followUps?: ReadonlyArray<FollowUp>;
   readonly meetings?: ReadonlyArray<PlannedMeeting>;
+  /** Interactions (any order), for "no reply yet" nudges. */
+  readonly outreach?: ReadonlyArray<OutreachInteraction & { readonly id: string }>;
+  /** How many first messages to suggest per week (0 turns it off). */
+  readonly firstOutreachPerWeek?: number;
   readonly now: Instant;
 }
 
@@ -104,9 +125,11 @@ const KIND_RANK: Record<ReminderKind, number> = {
   prep: 0,
   debrief: 1,
   followUp: 2,
-  birthday: 3,
-  reconnect: 4,
-  recheck: 5,
+  awaitingReply: 3,
+  birthday: 4,
+  reconnect: 5,
+  firstReach: 6,
+  recheck: 7,
 };
 
 /**
@@ -118,6 +141,8 @@ export const buildReminders = ({
   contacts,
   followUps = [],
   meetings = [],
+  outreach = [],
+  firstOutreachPerWeek = FIRST_OUTREACH_PER_WEEK,
   now,
 }: BuildRemindersInput): Reminder[] => {
   const nowMs = toMs(now);
@@ -128,7 +153,8 @@ export const buildReminders = ({
     closenessById.set(c.id, c.desiredCloseness ?? DEFAULT_DESIRED_CLOSENESS);
     const snoozed = c.snoozedUntil != null && toMs(c.snoozedUntil) > nowMs;
 
-    if (!snoozed) {
+    // Never contacted: no "reconnect" or re-check; the first-outreach queue handles them.
+    if (!snoozed && !neverContacted(c)) {
       const reconnect = reconnectDue(c, now);
       if (reconnect.status !== "ok")
         reminders.push({
@@ -167,6 +193,38 @@ export const buildReminders = ({
           });
       }
     }
+  }
+
+  const weekStart = startOfWeek(now);
+  for (const c of firstOutreachQueue(contacts, now, firstOutreachPerWeek))
+    reminders.push({
+      // Keyed by week, so it notifies at most once a week per person.
+      key: `firstReach:${c.id}:${weekStart.toISOString().slice(0, 10)}`,
+      kind: "firstReach",
+      contactId: c.id,
+      status: "due",
+      dueAt: weekStart,
+      dueInDays: 0,
+    });
+
+  // Your latest outreach to someone, unanswered for a week: follow up once, or record the reply.
+  const latest = new Map<string, OutreachInteraction & { id: string }>();
+  for (const i of outreach) {
+    const prev = latest.get(i.contactId);
+    if (!prev || toMs(i.at) > toMs(prev.at)) latest.set(i.contactId, i);
+  }
+  for (const i of latest.values()) {
+    if (!i.initiatedByMe || i.gotReply != null || i.purpose === "meeting") continue;
+    const age = (nowMs - toMs(i.at)) / DAY_MS;
+    if (age < AWAITING_REPLY_AFTER_DAYS || age > AWAITING_REPLY_STOP_DAYS) continue;
+    reminders.push({
+      key: `awaitingReply:${i.id}`,
+      kind: "awaitingReply",
+      contactId: i.contactId,
+      status: "due",
+      dueAt: addDays(i.at, AWAITING_REPLY_AFTER_DAYS),
+      dueInDays: -Math.floor(age - AWAITING_REPLY_AFTER_DAYS),
+    });
   }
 
   for (const f of followUps) {

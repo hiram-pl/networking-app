@@ -57,6 +57,10 @@ export interface CadenceContact {
   readonly lastRecheckAt: Instant | null;
   /** Snoozed reminders are hidden until this moment. */
   readonly snoozedUntil?: Instant | null;
+  /** When you first reached out, if your first interaction was your own outreach. */
+  readonly firstOutreachAt?: Instant | null;
+  /** There's a warm way in: someone introduced you, or you've met. */
+  readonly warm?: boolean;
 }
 
 /**

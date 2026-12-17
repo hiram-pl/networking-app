@@ -1,8 +1,8 @@
 import { sqliteTrue } from "@evolu/common";
 import { buildReminders, type Reminder } from "@networking-app/core";
 import { useEffect, useState } from "react";
-import { contactsQuery, followUpsQuery, interactionsQuery, meetingsQuery, useQueries, type ContactRow } from "./db.ts";
-import { lastInteractionByContact, toCadenceContact } from "./model.ts";
+import { contactsQuery, followUpsQuery, interactionsQuery, meetingsQuery, myProfileQuery, useQueries, type ContactRow } from "./db.ts";
+import { firstOutreachByContact, lastInteractionByContact, toCadenceContact, toOutreach } from "./model.ts";
 
 /** Re-renders every `ms` so time-based reminders stay current while the app is open. */
 export const useNow = (ms = 60_000): Date => {
@@ -26,17 +26,22 @@ export interface ReminderData {
 }
 
 export const useReminders = (): ReminderData => {
-  const [contacts, interactions, followUps, meetings] = useQueries([
+  const [contacts, interactions, followUps, meetings, profiles] = useQueries([
     contactsQuery,
     interactionsQuery,
     followUpsQuery,
     meetingsQuery,
+    myProfileQuery,
   ]);
   const now = useNow();
   const last = lastInteractionByContact(interactions);
+  const firstOutreach = firstOutreachByContact(interactions);
+  const perWeek = profiles[0]?.firstOutreachPerWeek;
   const reminders = buildReminders({
     now,
-    contacts: contacts.map((c) => toCadenceContact(c, last.get(c.id) ?? null)),
+    ...(perWeek != null ? { firstOutreachPerWeek: perWeek } : {}),
+    outreach: interactions.map((i) => ({ id: i.id, ...toOutreach(i) })),
+    contacts: contacts.map((c) => toCadenceContact(c, last.get(c.id) ?? null, firstOutreach.get(c.id) ?? null)),
     followUps: followUps.map((f) => ({
       id: f.id,
       contactId: f.contactId,

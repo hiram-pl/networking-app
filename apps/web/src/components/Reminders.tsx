@@ -1,4 +1,4 @@
-import { DateIso, sqliteTrue } from "@evolu/common";
+import { DateIso, sqliteFalse, sqliteTrue } from "@evolu/common";
 import { addDays, responseRate, type Reminder } from "@networking-app/core";
 import type { FC } from "react";
 import {
@@ -10,6 +10,7 @@ import {
   useQueries,
   type ContactRow,
   type FollowUpRow,
+  type InteractionRow,
 } from "../db.ts";
 import { useReminders } from "../hooks.ts";
 import { formatDays, toOutreach } from "../model.ts";
@@ -25,6 +26,8 @@ const KIND_LABEL: Record<Reminder["kind"], string> = {
   followUp: "Follow up",
   prep: "Meeting prep",
   debrief: "How did it go?",
+  firstReach: "First message",
+  awaitingReply: "No reply yet",
 };
 
 const STATUS_STYLE: Record<Reminder["status"], string> = {
@@ -74,18 +77,21 @@ export const Reminders: FC = () => {
       ) : (
         reminders.map((r) => {
           const c = contactsById.get(r.contactId);
-          return c ? <ReminderRow key={r.key} reminder={r} contact={c} followUpId={followUpByKey.get(r.key)} /> : null;
+          return c ? <ReminderRow key={r.key} reminder={r} contact={c} followUpId={followUpByKey.get(r.key)} now={now} /> : null;
         })
       )}
     </div>
   );
 };
 
+const interactionIdOf = (r: Reminder) => r.key.slice("awaitingReply:".length) as InteractionRow["id"];
+
 const ReminderRow: FC<{
   reminder: Reminder;
   contact: ContactRow;
   followUpId: FollowUpRow["id"] | undefined;
-}> = ({ reminder: r, contact: c, followUpId }) => {
+  now: Date;
+}> = ({ reminder: r, contact: c, followUpId, now }) => {
   const { insert, update } = useEvolu();
   const { openContact, openDossier } = useNav();
   const logCatchUp = () =>
@@ -99,7 +105,11 @@ const ReminderRow: FC<{
         {KIND_LABEL[r.kind]} ·{" "}
         {r.kind === "prep" || r.kind === "debrief"
           ? r.dueAt.toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })
-          : formatDays(r.dueInDays)}
+          : r.kind === "firstReach"
+            ? "this week"
+            : r.kind === "awaitingReply"
+              ? `sent ${Math.round((now.getTime() - r.dueAt.getTime()) / 864e5) + 7}d ago`
+              : formatDays(r.dueInDays)}
       </span>
       <button className="mt-1.5 block text-left" onClick={() => openContact(c.id)}>
         <h3 className="font-medium hover:underline">{c.name}</h3>
@@ -150,6 +160,25 @@ const ReminderRow: FC<{
           <Button variant="primary" onClick={() => openContact(c.id)}>
             Log how it went
           </Button>
+        )}
+        {r.kind === "firstReach" && (
+          <>
+            <Button variant="primary" onClick={() => openContact(c.id)}>
+              Write first message
+            </Button>
+            <Button onClick={() => update("contact", { id: c.id, snoozedUntil: DateIso.orThrow(addDays(new Date(), 30).toISOString()) })}>
+              Not now
+            </Button>
+          </>
+        )}
+        {r.kind === "awaitingReply" && (
+          <>
+            <Button variant="primary" onClick={() => update("interaction", { id: interactionIdOf(r), gotReply: sqliteTrue })}>
+              They replied
+            </Button>
+            <Button onClick={() => update("interaction", { id: interactionIdOf(r), gotReply: sqliteFalse })}>No reply</Button>
+            <Button onClick={() => openContact(c.id)}>Follow up once…</Button>
+          </>
         )}
         {(r.kind === "reconnect" || r.kind === "recheck") && <Button onClick={snooze}>Snooze 7 days</Button>}
       </div>

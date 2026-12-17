@@ -8,9 +8,19 @@ export const lastInteractionByContact = (interactions: ReadonlyArray<Interaction
   return map;
 };
 
+/** When you first reached out, per contact, if their first interaction was your own outreach. */
+export const firstOutreachByContact = (interactions: ReadonlyArray<InteractionRow>) => {
+  const first = new Map<string, InteractionRow>();
+  for (const i of interactions) first.set(i.contactId, i); // newest first, so the last write is the oldest
+  const out = new Map<string, string>();
+  for (const [id, i] of first) if (i.initiatedByMe === 1) out.set(id, i.at);
+  return out;
+};
+
 export const toCadenceContact = (
   c: ContactRow,
   lastInteractionAt: string | null,
+  firstOutreachAt: string | null = null,
 ): CadenceContact & { birthday: string | null } => ({
   id: c.id,
   createdAt: c.createdAt,
@@ -22,6 +32,8 @@ export const toCadenceContact = (
   lastRecheckAt: c.lastRecheckAt ?? null,
   snoozedUntil: c.snoozedUntil ?? null,
   birthday: c.birthday ?? null,
+  firstOutreachAt,
+  warm: !!(c.introducedBy || c.howWeMet),
 });
 
 export const toOutreach = (i: InteractionRow): OutreachInteraction => ({

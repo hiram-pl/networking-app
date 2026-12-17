@@ -1,6 +1,6 @@
 import type { Candidate, Expert, ScoredDoc } from "./knowledge.ts";
 import { createPseudonyms, pseudonymize, scrub, type Person, type Pseudonyms } from "./privacy.ts";
-import { ASK_SYSTEM, RESEARCH_SYSTEM, TRANSCRIPT_SYSTEM, WISDOM_SYSTEM } from "./schema.ts";
+import { ASK_SYSTEM, DRAFT_SYSTEM, RESEARCH_SYSTEM, TRANSCRIPT_SYSTEM, WISDOM_SYSTEM } from "./schema.ts";
 
 /** Exactly what would be sent: shown to the user before anything goes to the cloud. */
 export interface PreparedPrompt {
@@ -103,3 +103,25 @@ export const buildTranscriptPrompt = (input: { contactName: string; transcript: 
       .filter((l, i) => l !== "" || i > 1)
       .join("\n"),
   }) as const;
+
+/** Polish a message draft. Only safe facts go in; names and companies are pseudonymized. */
+export const buildDraftPrompt = (input: {
+  purpose: string;
+  draft: { subject: string; body: string };
+  context: ReadonlyArray<string>;
+  people: ReadonlyArray<Person>;
+}): PreparedPrompt => {
+  const ps = createPseudonyms(input.people);
+  const p = (s: string) => pseudonymize(s.trim(), ps);
+  const user = [
+    `Purpose: ${p(input.purpose)}`,
+    "",
+    "Context (safe to use):",
+    input.context.length ? input.context.map((c) => `- ${p(line(c))}`).join("\n") : "(none)",
+    "",
+    `Draft subject: ${p(input.draft.subject)}`,
+    "Draft body:",
+    p(input.draft.body),
+  ].join("\n");
+  return { system: DRAFT_SYSTEM, user, pseudonyms: ps };
+};
