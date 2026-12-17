@@ -35,6 +35,9 @@ export const ContactId = id("Contact");
 export type ContactId = typeof ContactId.Output;
 export const InteractionId = id("Interaction");
 export const FollowUpId = id("FollowUp");
+export const FactId = id("Fact");
+export const ProfileEventId = id("ProfileEvent");
+export const NotificationLogId = id("NotificationLog");
 
 /** 1 = acquaintance … 5 = inner circle. */
 export const Closeness = between(1, 5)(Int);
@@ -42,6 +45,7 @@ export const Closeness = between(1, 5)(Int);
 export const IntervalDays = between(1, 3650)(Int);
 export const LongText = maxLength(20_000)(NonEmptyTrimmedString);
 export const Purpose = union("ask", "give", "catchUp", "meeting");
+export const ProfileChangeKind = union("jobChange", "titleChange", "cityChange");
 
 export const Schema = {
   contact: {
@@ -63,6 +67,10 @@ export const Schema = {
     recheckEveryDays: nullOr(IntervalDays),
     lastRecheckAt: nullOr(DateIso),
     snoozedUntil: nullOr(DateIso),
+    /** Who introduced you (free text, or a contact's name). */
+    introducedBy: nullOr(NonEmptyTrimmedString100),
+    /** Why you're connected / what the relationship is about. */
+    relationshipContext: nullOr(NonEmptyTrimmedString1000),
   },
   interaction: {
     id: InteractionId,
@@ -79,6 +87,29 @@ export const Schema = {
     dueAt: DateIso,
     description: NonEmptyTrimmedString1000,
     done: nullOr(SqliteBoolean),
+  },
+  /** Things you know about someone. Private ones are never mentioned and never sent to cloud AI. */
+  fact: {
+    id: FactId,
+    contactId: ContactId,
+    text: NonEmptyTrimmedString1000,
+    isPrivate: nullOr(SqliteBoolean),
+  },
+  /** Changes noticed at a manual profile re-check, e.g. a new job. */
+  profileEvent: {
+    id: ProfileEventId,
+    contactId: ContactId,
+    at: DateIso,
+    kind: ProfileChangeKind,
+    fromValue: nullOr(NonEmptyTrimmedString100),
+    toValue: nullOr(NonEmptyTrimmedString100),
+    /** Set once you've congratulated them or dismissed it. */
+    handled: nullOr(SqliteBoolean),
+  },
+  /** Local-only (the `_` prefix: never synced): which reminders this device already notified. */
+  _notificationLog: {
+    id: NotificationLogId,
+    key: NonEmptyTrimmedString1000,
   },
 };
 
@@ -127,6 +158,8 @@ export const createApp = (auth: EvoluAppAuth): Promise<App> =>
         create("interactionContactId").on("interaction").column("contactId"),
         create("followUpContactId").on("followUp").column("contactId"),
         create("contactCreatedAt").on("contact").column("createdAt"),
+        create("factContactId").on("fact").column("contactId"),
+        create("profileEventContactId").on("profileEvent").column("contactId"),
       ],
     }),
   );
@@ -167,5 +200,39 @@ export const followUpsQuery = createQuery((db) =>
     .orderBy("dueAt"),
 );
 export type FollowUpRow = typeof followUpsQuery.Row;
+
+export const factsQuery = createQuery((db) =>
+  db
+    .selectFrom("fact")
+    .selectAll()
+    .where("isDeleted", "is not", sqliteTrue)
+    .where("contactId", "is not", null)
+    .where("text", "is not", null)
+    .$narrowType<{ contactId: KyselyNotNull; text: KyselyNotNull }>()
+    .orderBy("createdAt"),
+);
+export type FactRow = typeof factsQuery.Row;
+
+export const profileEventsQuery = createQuery((db) =>
+  db
+    .selectFrom("profileEvent")
+    .selectAll()
+    .where("isDeleted", "is not", sqliteTrue)
+    .where("contactId", "is not", null)
+    .where("kind", "is not", null)
+    .$narrowType<{ contactId: KyselyNotNull; kind: KyselyNotNull }>()
+    .orderBy("at", "desc"),
+);
+export type ProfileEventRow = typeof profileEventsQuery.Row;
+
+export const notificationLogQuery = createQuery((db) =>
+  db
+    .selectFrom("_notificationLog")
+    .select(["id", "key"])
+    .where("key", "is not", null)
+    .$narrowType<{ key: KyselyNotNull }>(),
+);
+
+export const isoFromDate = (d: Date): DateIso => DateIso.orThrow(d.toISOString());
 
 export const nowIso = (): DateIso => DateIso.orThrow(new Date().toISOString());

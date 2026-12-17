@@ -9,12 +9,15 @@ import {
   type OwnerSecret,
 } from "@evolu/common";
 import { createPasskeyAuth, type FailedPasskeyAuthState } from "@evolu/web";
-import { Suspense, use, useState, useSyncExternalStore, type FC } from "react";
+import { Suspense, use, useEffect, useState, useSyncExternalStore, type FC } from "react";
 import { Account } from "./components/Account.tsx";
+import { ContactDetail } from "./components/ContactDetail.tsx";
 import { Contacts } from "./components/Contacts.tsx";
+import { Notifier } from "./components/Notifier.tsx";
 import { Reminders } from "./components/Reminders.tsx";
 import { Button, Card, ErrorBoundary, Muted } from "./components/ui.tsx";
 import { appName, authMode, createApp, EvoluAppProvider, run, type App as EvoluApp } from "./db.ts";
+import { NavContext, type Tab } from "./nav.tsx";
 
 /** The started app lives outside React state so remounting Unlock doesn't lose it. */
 const startedApp = createStore<Promise<EvoluApp> | null>(null);
@@ -171,10 +174,34 @@ const restoreAccount = async (app: EvoluApp) => {
   await addAccount(app, mnemonicToOwnerSecret(mnemonic.value));
 };
 
-type Tab = "reminders" | "contacts" | "account";
+/** A contact id from `?contact=…`, as used by notification clicks. */
+const contactFromUrl = (url: string): string | null => new URL(url, location.origin).searchParams.get("contact");
 
 const Main: FC<{ app: Promise<EvoluApp> }> = ({ app }) => {
   const [tab, setTab] = useState<Tab>("reminders");
+  const [contactId, setContactId] = useState<string | null>(() => contactFromUrl(location.href));
+
+  useEffect(() => {
+    if (contactFromUrl(location.href)) history.replaceState(null, "", "/");
+    // A notification clicked while the app is already open.
+    const onMessage = (e: MessageEvent<{ type?: string; url?: string }>) => {
+      if (e.data?.type === "open" && e.data.url) setContactId(contactFromUrl(e.data.url));
+    };
+    navigator.serviceWorker?.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker?.removeEventListener("message", onMessage);
+  }, []);
+
+  const nav = {
+    openContact: (id: string) => {
+      setContactId(id);
+      window.scrollTo(0, 0);
+    },
+    setTab: (t: Tab) => {
+      setContactId(null);
+      setTab(t);
+    },
+  };
+
   return (
     <EvoluAppProvider
       value={app}
@@ -184,26 +211,35 @@ const Main: FC<{ app: Promise<EvoluApp> }> = ({ app }) => {
         </Card>
       }
     >
-      <nav className="mb-4 flex gap-1 rounded-xl bg-slate-200/60 p-1 dark:bg-slate-800/60">
-        {(["reminders", "contacts", "account"] as const).map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={`flex-1 rounded-lg px-3 py-1.5 text-sm font-medium capitalize ${
-              tab === t ? "bg-white shadow-sm dark:bg-slate-900" : "text-slate-600 dark:text-slate-400"
-            }`}
-          >
-            {t}
-          </button>
-        ))}
-      </nav>
-      <ErrorBoundary fallback={<Muted>Your data couldn&apos;t load. See the console for details.</Muted>}>
-        <Suspense fallback={<Muted>Loading…</Muted>}>
-          {tab === "reminders" && <Reminders />}
-          {tab === "contacts" && <Contacts />}
-          {tab === "account" && <Account />}
-        </Suspense>
-      </ErrorBoundary>
+      <NavContext value={nav}>
+        <nav className="mb-4 flex gap-1 rounded-xl bg-slate-200/60 p-1 dark:bg-slate-800/60">
+          {(["reminders", "contacts", "account"] as const).map((t) => (
+            <button
+              key={t}
+              onClick={() => nav.setTab(t)}
+              className={`flex-1 rounded-lg px-3 py-1.5 text-sm font-medium capitalize ${
+                tab === t && !contactId ? "bg-white shadow-sm dark:bg-slate-900" : "text-slate-600 dark:text-slate-400"
+              }`}
+            >
+              {t}
+            </button>
+          ))}
+        </nav>
+        <ErrorBoundary fallback={<Muted>Your data couldn&apos;t load. See the console for details.</Muted>}>
+          <Suspense fallback={<Muted>Loading…</Muted>}>
+            <Notifier />
+            {contactId ? (
+              <ContactDetail contactId={contactId} onBack={() => setContactId(null)} />
+            ) : (
+              <>
+                {tab === "reminders" && <Reminders />}
+                {tab === "contacts" && <Contacts />}
+                {tab === "account" && <Account />}
+              </>
+            )}
+          </Suspense>
+        </ErrorBoundary>
+      </NavContext>
     </EvoluAppProvider>
   );
 };
