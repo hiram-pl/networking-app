@@ -106,12 +106,16 @@ On each device, enter `wss://<your-mac>.<your-tailnet>.ts.net:8443/` as the rela
 press **Test connection** and **Save and sync**. A new device restored from your recovery phrase also
 needs the relay entered, because the setting stays on each device.
 
-To use the web app on your phone too, build it and let Tailscale serve it from your Mac:
+To use the web app on your phone too, publish a real (passkey) build, serve it on localhost, and let
+Tailscale put it on your private network (the macOS Tailscale app can't serve files directly):
 
 ```bash
-pnpm build
-tailscale serve --bg "$(pwd)/apps/web/dist"   # https://<your-mac>.<your-tailnet>.ts.net/
+pnpm publish:local                           # build, copy to ~/Library/Application Support/networking-app-web
+sh scripts/macos-web-service.sh install      # serve it on 127.0.0.1:4173, start at login
+tailscale serve --bg http://127.0.0.1:4173   # https://<your-mac>.<your-tailnet>.ts.net/
 ```
+
+Run `pnpm publish:local` again after pulling changes. It refuses to publish a dev build.
 
 A different web address is a separate place to the browser: the first time you open the app there,
 choose **Restore from recovery phrase**.
