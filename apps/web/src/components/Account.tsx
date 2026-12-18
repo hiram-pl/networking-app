@@ -1,8 +1,9 @@
 import { NonEmptyTrimmedString1000 } from "@evolu/common";
-import { use, useState, type FC } from "react";
-import { authMode, myProfileQuery, run, transports, useEvolu, useOwnerSyncStatus, useQuery } from "../db.ts";
+import { useState, type FC } from "react";
+import { myProfileQuery, useEvolu, useQuery } from "../db.ts";
 import { AiSettings } from "./AiSettings.tsx";
 import { Backup } from "./Backup.tsx";
+import { SyncSettings } from "./Sync.tsx";
 import { Button, Card, Field, inputClass, Muted } from "./ui.tsx";
 
 const OneLiner: FC = () => {
@@ -40,8 +41,6 @@ const OneLiner: FC = () => {
 export const Account: FC = () => {
   const evolu = useEvolu();
   const [show, setShow] = useState(false);
-  const persistence = use(evolu.devicePersistence);
-  const status = useOwnerSyncStatus(run.deps.syncState);
 
   return (
     <div className="space-y-4">
@@ -67,26 +66,7 @@ export const Account: FC = () => {
       </Card>
 
       <Backup />
-      <Card>
-        <h2 className="text-sm font-medium">Storage &amp; sync</h2>
-        <ul className="mt-2 space-y-1 text-sm text-slate-600 dark:text-slate-400">
-          <li>Protection: {authMode === "passkey" ? "passkey-unlocked device database" : "none (development mode)"}</li>
-          <li>
-            This device:{" "}
-            {persistence === "Persisted"
-              ? "storage is persistent"
-              : persistence === "NotPersisted"
-                ? "nothing is kept (private window)"
-                : "the browser may evict data under storage pressure. Install the app or enable sync"}
-          </li>
-          <li>
-            Sync:{" "}
-            {transports.length === 0
-              ? "off. Data stays on this device only"
-              : `relay configured (${status.type})`}
-          </li>
-        </ul>
-      </Card>
+      <SyncSettings />
     </div>
   );
 };

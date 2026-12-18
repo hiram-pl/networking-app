@@ -181,9 +181,31 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  ws: ^8.23.3
+
 importers:
 
   .: {}
+
+  apps/relay:
+    dependencies:
+      '@evolu/common':
+        specifier: 8.30.0
+        version: 8.30.0
+      '@evolu/nodejs':
+        specifier: 4.6.1
+        version: 4.6.1(@evolu/common@8.30.0)(typescript@7.0.2)(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0)(terser@5.51.4))
+    devDependencies:
+      '@types/node':
+        specifier: ^24.19.2
+        version: 24.19.5
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.5)(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0)(terser@5.51.4))
 
   apps/web:
     dependencies:
@@ -777,6 +799,34 @@ packages:
   '@evolu/common@8.30.0':
     resolution: {integrity: sha512-QxYj0jgFRpnCBNT0+ZeQFNSY3niSvkX1ecks1brm5ONLPp+Vw7kb+Q2tQNuSND0ZOK+TC/lHvCYbEkOgYSNavg==}
     engines: {node: '>=24.20.0'}
+
+  '@evolu/nodejs@4.6.1':
+    resolution: {integrity: sha512-7Y/5/87mr4MyqmDOb0MmuNKBwLjxkspsLLzjAaNV75uCNdbdERevjukp9cE9SiQcdtEZDfQSWC160TjmTZgEAA==}
+    engines: {node: '>=24.20.0'}
+    peerDependencies:
+      '@evolu/common': ^8.29.1
+      '@evolu/oxlint-config': ^0.4.1
+      '@evolu/typescript-config': ^0.1.1
+      oxlint: ^1.87.0
+      oxlint-tsgolint: 7.0.2005
+      typescript: '>=7.0.0'
+      vite: '>=8.0.0'
+      webpack: '>=5.108.4'
+    peerDependenciesMeta:
+      '@evolu/oxlint-config':
+        optional: true
+      '@evolu/typescript-config':
+        optional: true
+      oxlint:
+        optional: true
+      oxlint-tsgolint:
+        optional: true
+      typescript:
+        optional: true
+      vite:
+        optional: true
+      webpack:
+        optional: true
 
   '@evolu/react-web@3.2.1':
     resolution: {integrity: sha512-RT4//oEYDxxQxkw+mBwIQ+PZLbZpUWtZOfjpio7nBuvXUWFb5+Haxfsfbm9Aqc/6HeyGMDMarttxEbXekKQm1Q==}
@@ -2559,6 +2609,18 @@ packages:
   workbox-window@7.4.1:
     resolution: {integrity: sha512-notZDH2u8VXaqyuD7xaqIfEFi6SRM4SUSd7ewe9PDsVqADuepxX2ZMY3uvuZGxzY5ZOsGC/vD3A/3smFtJt4/A==}
 
+  ws@8.23.3:
+    resolution: {integrity: sha512-ezVYJPCegmCKBHT601xMRCmEkPIfkpOPwDjbAtrqG2JTYl5BlJgC5EUDoHRCq81oSMoqA0Tr0S4pns1xtL+PSg==}
+    engines: {node: '>=10.0.0'}
+    peerDependencies:
+      bufferutil: ^4.0.1
+      utf-8-validate: '>=5.0.2'
+    peerDependenciesMeta:
+      bufferutil:
+        optional: true
+      utf-8-validate:
+        optional: true
+
   yallist@3.1.1:
     resolution: {integrity: sha512-a4UGQaWPH59mOXUYnAG2ewncQS4i4F43Tv3JoAM+s2VDAmS9NsK8GpDMLrCHPksFT7h3K6TOoUNn2pb7RoXx4g==}
 
@@ -3255,6 +3317,17 @@ snapshots:
       '@scure/bip39': 2.4.0
       kysely: 0.29.7
       random: 5.5.1
+
+  '@evolu/nodejs@4.6.1(@evolu/common@8.30.0)(typescript@7.0.2)(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0)(terser@5.51.4))':
+    dependencies:
+      '@evolu/common': 8.30.0
+      ws: 8.23.3
+    optionalDependencies:
+      typescript: 7.0.2
+      vite: 8.4.4(@types/node@24.19.5)(jiti@2.7.0)(terser@5.51.4)
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
 
   '@evolu/react-web@3.2.1(@evolu/common@8.30.0)(@evolu/web@3.9.1(@evolu/common@8.30.0))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
@@ -4964,6 +5037,8 @@ snapshots:
     dependencies:
       '@types/trusted-types': 2.0.7
       workbox-core: 7.4.1
+
+  ws@8.23.3: {}
 
   yallist@3.1.1: {}
 

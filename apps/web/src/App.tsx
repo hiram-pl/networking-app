@@ -15,6 +15,7 @@ import { ContactDetail } from "./components/ContactDetail.tsx";
 import { Contacts } from "./components/Contacts.tsx";
 import { Ask } from "./components/Ask.tsx";
 import { TripView } from "./components/Trips.tsx";
+import { RelaySync } from "./components/Sync.tsx";
 import { DossierView } from "./components/Dossier.tsx";
 import { Dream } from "./components/Dream.tsx";
 import { Give } from "./components/Give.tsx";
@@ -245,6 +246,7 @@ const Main: FC<{ app: Promise<EvoluApp> }> = ({ app }) => {
         <ErrorBoundary fallback={<Muted>Your data couldn&apos;t load. See the console for details.</Muted>}>
           <Suspense fallback={<Muted>Loading…</Muted>}>
             <Notifier />
+            <RelaySync />
             {view?.type === "contact" ? (
               <ContactDetail contactId={view.contactId} onBack={() => setView(null)} />
             ) : view?.type === "trip" ? (

@@ -1,0 +1,27 @@
+{
+  "name": "@networking-app/relay",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Your own Evolu sync relay: stores only ciphertext, and only for the owners you allow.",
+  "type": "module",
+  "engines": {
+    "node": ">=24.20.0"
+  },
+  "scripts": {
+    "start": "node src/index.ts",
+    "allow": "node src/index.ts allow",
+    "list": "node src/index.ts list",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "service": "sh scripts/macos-service.sh"
+  },
+  "dependencies": {
+    "@evolu/common": "8.30.0",
+    "@evolu/nodejs": "4.6.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

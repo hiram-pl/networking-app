@@ -10,6 +10,8 @@
     "dev": "pnpm --filter @networking-app/web dev",
     "build": "pnpm --filter @networking-app/web build",
     "test": "pnpm -r test",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "relay": "pnpm --filter @networking-app/relay start",
+    "relay:allow": "pnpm --filter @networking-app/relay allow"
   }
 }

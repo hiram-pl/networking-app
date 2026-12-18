@@ -32,9 +32,9 @@ meetings; and a "give before you ask" check, with your response rate measured ag
 - **Passkey-protected.** A passkey (WebAuthn PRF) unlocks the on-device database.
 - **Recovery phrase.** Your encryption key comes from a 24-word phrase. Write it down: it is the
   only way to restore your data on a new device.
-- **Sync is optional and end-to-end encrypted.** It is off by default. If you point the app at a
-  relay (ideally one you host), the relay stores only ciphertext. This has been verified: the
-  relay's database contains no readable names, notes or table names.
+- **Sync is optional and end-to-end encrypted.** It is off by default, and each device chooses its
+  relay on the Me tab. The relay stores only ciphertext. This has been verified: the relay's
+  database contains no readable names, notes or table names. See [Your own sync relay](#your-own-sync-relay).
 - **AI, split by sensitivity.** See below.
 
 ## AI
@@ -74,7 +74,51 @@ packages/core   Platform-independent logic (cadence engine, reminders, outreach 
                 Shared by the web app and the future Expo phone app.
                 core/ai: model routing, redaction/pseudonymization, prompts, search, Ollama and Claude clients.
 apps/web        Vite + React PWA (mobile-first), with the Evolu schema and UI.
+apps/relay      Your personal sync relay (Evolu), locked to your own owner ID.
 ```
+
+## Your own sync relay
+
+To use the app on more than one device, sync through a relay you run. The relay only stores
+encrypted changes, but it is still worth keeping private, and `apps/relay` does that in three ways:
+
+- **It listens on localhost only** (127.0.0.1), so nothing on your Wi-Fi can reach it.
+- **You reach it from your devices through [Tailscale](https://tailscale.com)**, a private network
+  between your own devices. Nothing is exposed to the internet.
+- **It serves only owner IDs you allow.** Anyone else is refused, both to connect and to store data,
+  so nobody can fill your disk or claim your owner ID first.
+
+Setup on your Mac:
+
+```bash
+pnpm install
+pnpm relay:allow <your owner ID>          # from the app: Me → Storage & sync → Copy owner ID
+pnpm --filter @networking-app/relay service install   # run in the background, start at login
+```
+
+Then install Tailscale on your Mac and phone, sign in to both with the same account, and run:
+
+```bash
+tailscale serve --bg --https=8443 http://127.0.0.1:4000
+```
+
+On each device, enter `wss://<your-mac>.<your-tailnet>.ts.net:8443/` as the relay on the Me tab, then
+press **Test connection** and **Save and sync**. A new device restored from your recovery phrase also
+needs the relay entered, because the setting stays on each device.
+
+To use the web app on your phone too, build it and let Tailscale serve it from your Mac:
+
+```bash
+pnpm build
+tailscale serve --bg "$(pwd)/apps/web/dist"   # https://<your-mac>.<your-tailnet>.ts.net/
+```
+
+A different web address is a separate place to the browser: the first time you open the app there,
+choose **Restore from recovery phrase**.
+
+Relay data lives in `~/Library/Application Support/networking-app-relay`, logs in
+`~/Library/Logs/networking-app-relay.log`. `service status` and `service uninstall` do what they say.
+Sync only happens while your Mac is on; every device keeps working offline and catches up later.
 
 ## Development
 
@@ -87,8 +131,8 @@ pnpm dev                          # http://localhost:5173 (passkey mode)
 VITE_AUTH=instant pnpm dev        # no passkey; dev only, never real data
 ```
 
-To try sync locally, run a relay with `PORT=4000 npx @evolu/relay` and then start the app with
-`VITE_RELAY_URL=ws://localhost:4000/ pnpm dev`.
+To try sync locally, run `pnpm relay`, allow your owner ID (below), and enter `ws://localhost:4000/`
+as the relay on the Me tab. (`VITE_RELAY_URL` sets a default relay for development.)
 
 > **Schema rule:** Evolu schemas are append-only. Never rename, remove or retype a table or
 > column in `apps/web/src/db.ts`; only add new ones.

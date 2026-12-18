@@ -27,3 +27,6 @@ data/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Encrypted backups made by the app
+*.netbak

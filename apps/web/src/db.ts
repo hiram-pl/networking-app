@@ -16,7 +16,6 @@ import {
   SqliteBoolean,
   sqliteTrue,
   union,
-  WebSocketUrl,
   type EvoluApp,
   type EvoluAppAuth,
   type KyselyNotNull,
@@ -46,6 +45,7 @@ export const MyProfileId = id("MyProfile");
 export const TranscriptId = id("Transcript");
 export const InsightId = id("Insight");
 export const AiSettingsId = id("AiSettings");
+export const SyncSettingsId = id("SyncSettings");
 export const EmbeddingId = id("Embedding");
 export const IntroId = id("Intro");
 export const TripId = id("Trip");
@@ -238,6 +238,11 @@ export const Schema = {
     hash: NonEmptyTrimmedString100,
     vector: VectorText,
   },
+  /** Local-only: which relay this device syncs through (each device chooses). */
+  _syncSettings: {
+    id: SyncSettingsId,
+    relayUrl: nullOr(NonEmptyTrimmedString1000),
+  },
   /** Local-only (the `_` prefix: never synced): which reminders this device already notified. */
   _notificationLog: {
     id: NotificationLogId,
@@ -270,14 +275,12 @@ export const appName = AppName.orThrow(
 );
 
 /**
- * No relay unless VITE_RELAY_URL is set: by default everything stays on this
- * device. (Omitting `transports` would use Evolu's free testing relay, whose
- * data may be deleted, so we never omit it.)
+ * The app starts with no transports, so nothing syncs until you choose a relay
+ * on the Me tab (stored on this device only); see Sync.tsx. Omitting
+ * `transports` would use Evolu's free testing relay, so we never omit it.
+ * VITE_RELAY_URL is a default for development and tests.
  */
-const relayUrl = import.meta.env.VITE_RELAY_URL as string | undefined;
-export const transports = relayUrl
-  ? [{ type: "WebSocket" as const, url: WebSocketUrl.orThrow(relayUrl) }]
-  : [];
+export const envRelayUrl = (import.meta.env.VITE_RELAY_URL as string | undefined) || null;
 
 export const createApp = (auth: EvoluAppAuth): Promise<App> =>
   run.orThrow(
@@ -285,7 +288,7 @@ export const createApp = (auth: EvoluAppAuth): Promise<App> =>
       appName,
       auth,
       createFirstAppOwner: auth.type === "InstantStart",
-      transports,
+      transports: [],
       indexes: (create) => [
         create("interactionContactId").on("interaction").column("contactId"),
         create("followUpContactId").on("followUp").column("contactId"),
@@ -518,3 +521,5 @@ export const BACKUP_TABLES = (Object.keys(Schema) as Array<keyof AppSchema>).fil
 /** All live rows of a table, for backup. */
 export const backupQuery = (table: (typeof BACKUP_TABLES)[number]) =>
   createQuery((db) => db.selectFrom(table as "contact").selectAll().where("isDeleted", "is not", sqliteTrue));
+
+export const syncSettingsQuery = createQuery((db) => db.selectFrom("_syncSettings").selectAll().limit(1));
